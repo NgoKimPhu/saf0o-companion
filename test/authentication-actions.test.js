@@ -51,4 +51,8 @@ test('permits reconnect and confirmed reset only from their intended states', ()
     canPerformAuthenticationAction('reset-pairing', { status: 'error', code: 'denied' }),
     false
   )
+  // A running desktop can drop a stale pairing before auth starts. The popup then only sees
+  // 'disconnected', and reset is the user's way out.
+  assert.equal(canPerformAuthenticationAction('reset-pairing', { status: 'disconnected' }), true)
+  assert.equal(canPerformAuthenticationAction('reset-pairing', { status: 'pairing' }), false)
 })

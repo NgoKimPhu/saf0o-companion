@@ -979,6 +979,8 @@ class _Settings extends React.Component {
   }
 
   notConnected() {
+    const confirm = this.state.confirmCredentialRotation
+    const canReset = this.store('authentication')?.status === 'disconnected'
     return (
       <Cluster>
         <ClusterRow>
@@ -1001,6 +1003,25 @@ class _Settings extends React.Component {
             </Download>
           </ClusterValue>
         </ClusterRow>
+        {canReset ? (
+          <ClusterRow>
+            <ClusterValue pointerEvents>
+              <PairingButton
+                $confirm={confirm}
+                type="button"
+                onClick={() => {
+                  if (!confirm) return this.setState({ confirmCredentialRotation: true })
+                  this.setState({ confirmCredentialRotation: false })
+                  postFrameMessage({ type: 'rotateCredential', confirmation: 'reset-pairing' })
+                }}
+              >
+                {confirm
+                  ? 'Reset pairing? Saf0o will show a new code.'
+                  : 'Saf0o running? Reset pairing'}
+              </PairingButton>
+            </ClusterValue>
+          </ClusterRow>
+        ) : null}
       </Cluster>
     )
   }

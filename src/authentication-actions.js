@@ -25,6 +25,8 @@ function canPerformAuthenticationAction(action, authentication) {
   if (action === 'reset-pairing') {
     return (
       authentication?.status === 'authenticated' ||
+      // Unreachable can mean a stale pairing the desktop drops before auth; a new key re-pairs.
+      authentication?.status === 'disconnected' ||
       (authentication?.status === 'error' && authentication.code === 'pinned-desktop-mismatch')
     )
   }

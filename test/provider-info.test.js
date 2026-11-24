@@ -14,7 +14,7 @@ const assertCanonicalSaf0oIcon = (icon) => {
   assert.equal(png.readUInt32BE(20), 128)
   assert.equal(
     createHash('sha256').update(png).digest('hex'),
-    'bc8ba0f545d9a8b005cbf704a147b94f6e77a20afa54bd01b1c74983decc9676'
+    'c558537c46336d8e42406863db3bba40a6a5e3419010b6eea13499958c0b8d6c'
   )
 }
 

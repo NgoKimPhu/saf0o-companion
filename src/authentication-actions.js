@@ -4,6 +4,7 @@ function parseAuthenticationAction(message) {
   if (!message || typeof message !== 'object' || Array.isArray(message)) return
   const keys = Object.keys(message)
   if (message.type === 'reconnectAuthentication' && keys.length === 1) return 'reconnect'
+  if (message.type === 'retryConnection' && keys.length === 1) return 'retry'
   if (
     message.type === 'rotateCredential' &&
     message.confirmation === 'reset-pairing' &&
@@ -22,6 +23,10 @@ function shouldPauseAuthentication(authentication) {
 
 function canPerformAuthenticationAction(action, authentication) {
   if (action === 'reconnect') return authentication?.status === 'upgrade-required'
+  // Retry skips the backoff. It must not override a terminal state or a running key rotation.
+  if (action === 'retry') {
+    return authentication?.status !== 'rotating' && !shouldPauseAuthentication(authentication)
+  }
   if (action === 'reset-pairing') {
     return (
       authentication?.status === 'authenticated' ||

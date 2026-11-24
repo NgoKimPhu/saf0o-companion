@@ -252,8 +252,17 @@ function refreshAvailableChains(client = control) {
   )
 }
 
+// Skips the reconnect backoff: opening the popup or pressing Retry reaches Saf0o at once.
+function retryConnection() {
+  if (credentialRotation || !canPerformAuthenticationAction('retry', frameState.authentication))
+    return
+  if (!frameState.connected) control.restart()
+  if (authenticationReady) for (const session of pageSessions) session.resumeTransport()
+}
+
 async function initializeSettingsPort(port) {
   settingsPorts.add(port)
+  retryConnection()
   port.frameTabStatus = 'checking'
   publishState()
   try {
@@ -284,6 +293,7 @@ async function handleSettingsMessage(port, message) {
     }
     return
   }
+  if (authenticationAction === 'retry') return retryConnection()
   if (message.type === 'summon') {
     if (keys.length !== 1) return
     await control.request('frame_summon').catch(() => {})

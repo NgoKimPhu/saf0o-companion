@@ -1003,6 +1003,16 @@ class _Settings extends React.Component {
             </Download>
           </ClusterValue>
         </ClusterRow>
+        <ClusterRow>
+          <ClusterValue pointerEvents>
+            <PairingButton
+              type="button"
+              onClick={() => postFrameMessage({ type: 'retryConnection' })}
+            >
+              Retry now
+            </PairingButton>
+          </ClusterValue>
+        </ClusterRow>
         {canReset ? (
           <ClusterRow>
             <ClusterValue pointerEvents>

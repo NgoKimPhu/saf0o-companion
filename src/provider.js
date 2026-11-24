@@ -141,7 +141,7 @@ class FrameProvider extends EventEmitter {
       const timer = setTimeout(() => {
         cleanup()
         reject(providerError({ code: 4900, message: 'Saf0o connection timed out' }))
-      }, 5000)
+      }, HANDSHAKE_TIMEOUT_MS)
       this.once('connect', connected)
       this.once('_frameTransportClose', disconnected)
     })

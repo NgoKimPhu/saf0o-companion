@@ -389,3 +389,14 @@ for (const failedMethod of ['net_version', 'eth_chainId']) {
     }
   })
 }
+
+test('a request made before the transport is up fails after 3 seconds, not 5', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const provider = new FrameProvider(new FakeConnection())
+  let code
+  provider.request({ method: 'eth_requestAccounts' }).catch((error) => (code = error.code))
+  context.mock.timers.tick(3000)
+  await flushHandshake()
+  assert.equal(code, 4900)
+  provider.close()
+})

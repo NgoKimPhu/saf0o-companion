@@ -9,6 +9,8 @@ const {
 
 test('accepts only explicit bounded authentication recovery actions', () => {
   assert.equal(parseAuthenticationAction({ type: 'reconnectAuthentication' }), 'reconnect')
+  assert.equal(parseAuthenticationAction({ type: 'retryConnection' }), 'retry')
+  assert.equal(parseAuthenticationAction({ type: 'retryConnection', extra: 1 }), undefined)
   assert.equal(
     parseAuthenticationAction({ type: 'rotateCredential', confirmation: 'reset-pairing' }),
     'reset-pairing'
@@ -39,6 +41,16 @@ test('pauses only terminal authentication states until explicit recovery', () =>
 test('permits reconnect and confirmed reset only from their intended states', () => {
   assert.equal(canPerformAuthenticationAction('reconnect', { status: 'upgrade-required' }), true)
   assert.equal(canPerformAuthenticationAction('reconnect', { status: 'error' }), false)
+  // Retry skips the backoff, so it must never undo a terminal pause or a key rotation.
+  for (const status of ['disconnected', 'authenticating', 'authenticated', 'pairing']) {
+    assert.equal(canPerformAuthenticationAction('retry', { status }), true)
+  }
+  assert.equal(canPerformAuthenticationAction('retry', { status: 'rotating' }), false)
+  assert.equal(canPerformAuthenticationAction('retry', { status: 'upgrade-required' }), false)
+  assert.equal(
+    canPerformAuthenticationAction('retry', { status: 'error', code: 'pinned-desktop-mismatch' }),
+    false
+  )
   assert.equal(canPerformAuthenticationAction('reset-pairing', { status: 'authenticated' }), true)
   assert.equal(
     canPerformAuthenticationAction('reset-pairing', {

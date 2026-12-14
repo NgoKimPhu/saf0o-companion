@@ -72,6 +72,7 @@ export default [
       'src/credential-store.js',
       'src/document-actions.js',
       'src/frame.js',
+      'src/identity.js',
       'src/index.js',
       'src/inject.js',
       'src/legacy-provider.js',

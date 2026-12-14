@@ -1,7 +1,8 @@
+const { IDENTITY_STORAGE_KEY, IDENTITIES } = require('./identity')
+
 const DOCUMENT_ACTION_TYPE = 'saf0o:document-action'
 const DOCUMENT_ACTION_RESULT_TYPE = 'saf0o:document-action-result'
 const DOCUMENT_CAPTURE_ACTION = 'capture'
-const IDENTITY_STORAGE_KEY = '__frameAppearAsMM__'
 const RELOAD_RESPONSE_GRACE_MS = 100
 
 const validDocumentNonce = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/iu.test(value)
@@ -59,7 +60,7 @@ function createDocumentActionListener({
       ) &&
       message.type === DOCUMENT_ACTION_TYPE &&
       message.action === 'setIdentity' &&
-      typeof message.value === 'boolean' &&
+      IDENTITIES.includes(message.value) &&
       (!fallbackTarget || isTopDocument === true) &&
       (!fallbackTarget || nonceMatches)
     ) {

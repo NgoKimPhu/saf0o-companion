@@ -168,7 +168,7 @@ test('writes identity before issuing a separately acknowledged exact-document re
       { id: 7, url: capturedDocument.url },
       capturedDocument,
       '__frameAppearAsMM__',
-      true
+      'metamask'
     ),
     IDENTITY_SETTING_CHANGED
   )
@@ -178,7 +178,7 @@ test('writes identity before issuing a separately acknowledged exact-document re
   )
   assert.deepEqual(calls[0][1], [
     7,
-    { type: 'saf0o:document-action', action: 'setIdentity', value: true },
+    { type: 'saf0o:document-action', action: 'setIdentity', value: 'metamask' },
     { documentId: 'document-1' }
   ])
   assert.deepEqual(calls[1][1], [
@@ -209,7 +209,7 @@ test('writes and reloads a Firefox document only when its nonce acknowledges bot
       { id: 7, url: capturedFirefoxDocument.url },
       capturedFirefoxDocument,
       '__frameAppearAsMM__',
-      true
+      'metamask'
     ),
     IDENTITY_SETTING_CHANGED
   )
@@ -222,7 +222,7 @@ test('writes and reloads a Firefox document only when its nonce acknowledges bot
     {
       type: 'saf0o:document-action',
       action: 'setIdentity',
-      value: true,
+      value: 'metamask',
       documentNonce
     },
     { frameId: 0 }
@@ -249,7 +249,7 @@ test('keeps the acknowledged identity saved when reload is not acknowledged', as
       { id: 7, url: capturedDocument.url },
       capturedDocument,
       '__frameAppearAsMM__',
-      true
+      'metamask'
     ),
     IDENTITY_SETTING_SAVED
   )
@@ -274,7 +274,7 @@ test('keeps the acknowledged identity saved when the reload preflight fails', as
       { id: 7, url: capturedDocument.url },
       capturedDocument,
       '__frameAppearAsMM__',
-      true
+      'metamask'
     ),
     IDENTITY_SETTING_SAVED
   )
@@ -289,7 +289,7 @@ test('refuses a replaced document and a cross-origin active tab', async () => {
         { id: 7, url: capturedDocument.url },
         capturedDocument,
         '__frameAppearAsMM__',
-        true
+        'metamask'
       ),
       IDENTITY_SETTING_FAILED
     )
@@ -307,7 +307,7 @@ test('refuses a replaced document and a cross-origin active tab', async () => {
       { id: 7, url: capturedDocument.url },
       capturedDocument,
       '__frameAppearAsMM__',
-      true
+      'metamask'
     ),
     IDENTITY_SETTING_FAILED
   )
@@ -329,7 +329,7 @@ test('reports a saved identity when the captured tab changes before reload dispa
       { id: 7, url: capturedDocument.url },
       capturedDocument,
       '__frameAppearAsMM__',
-      true
+      'metamask'
     ),
     IDENTITY_SETTING_SAVED
   )
@@ -354,7 +354,7 @@ test('rejects a same-origin replacement document that answers with a different n
       { id: 7, url: capturedFirefoxDocument.url },
       capturedFirefoxDocument,
       '__frameAppearAsMM__',
-      true
+      'metamask'
     ),
     IDENTITY_SETTING_FAILED
   )
@@ -385,7 +385,7 @@ test('does not reload a same-origin replacement after the original nonce acknowl
       { id: 7, url: capturedFirefoxDocument.url },
       capturedFirefoxDocument,
       '__frameAppearAsMM__',
-      true
+      'metamask'
     ),
     IDENTITY_SETTING_SAVED
   )

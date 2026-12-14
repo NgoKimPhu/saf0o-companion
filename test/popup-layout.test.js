@@ -135,9 +135,9 @@ test('popup evidence rejects overflow, small targets, hidden focus, and unreacha
   )
 })
 
-test('network and injection choices expose selection without toggle semantics', () => {
+test('network and injection choices expose selection semantics, identity as tickboxes', () => {
   assert.match(settingsSource, /role="radiogroup" aria-label="Networks"/u)
-  assert.match(settingsSource, /role="radiogroup"\s+aria-label="Wallet identity"/u)
+  assert.match(settingsSource, /role="group" aria-label="Wallet identity"/u)
   assert.match(settingsSource, /role="radio"/u)
   assert.match(settingsSource, /aria-checked=/u)
   assert.doesNotMatch(settingsSource, /aria-pressed=/u)
@@ -236,7 +236,7 @@ test('identity reload writes the confirmed value only to the captured active doc
 test('packaged Firefox qualification operates the real action-popup identity controls', () => {
   assert.match(
     browserQualificationSource,
-    /async function qualifyFirefoxPackagedCore\([\s\S]*?firefoxOpenActionPopup[\s\S]*?firefoxWaitForActionPopup[\s\S]*?Switch to MetaMask[\s\S]*?Switch to Saf0o/u
+    /async function qualifyFirefoxPackagedCore\([\s\S]*?firefoxOpenActionPopup[\s\S]*?firefoxWaitForActionPopup[\s\S]*?Switch to Saf0o and MetaMask[\s\S]*?Switch to Saf0o'/u
   )
   assert.match(browserQualificationSource, /competingMetaMaskWouldWinGenericSelection, false/u)
 })

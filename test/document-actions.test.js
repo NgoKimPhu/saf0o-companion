@@ -36,13 +36,13 @@ test('acknowledges an exact identity write without reloading its receiver', () =
 
   assert.equal(
     listener(
-      { type: DOCUMENT_ACTION_TYPE, action: 'setIdentity', value: true },
+      { type: DOCUMENT_ACTION_TYPE, action: 'setIdentity', value: 'metamask' },
       { id: 'extension-id' },
       sendResponse
     ),
     false
   )
-  assert.equal(values.get(IDENTITY_STORAGE_KEY), 'true')
+  assert.equal(values.get(IDENTITY_STORAGE_KEY), '"metamask"')
   assert.deepEqual(events, [
     ['response', { type: DOCUMENT_ACTION_RESULT_TYPE, action: 'setIdentity', accepted: true }]
   ])
@@ -62,7 +62,7 @@ test('does not destroy an identity acknowledgement when response delivery is des
   })
 
   listener(
-    { type: DOCUMENT_ACTION_TYPE, action: 'setIdentity', value: true },
+    { type: DOCUMENT_ACTION_TYPE, action: 'setIdentity', value: 'metamask' },
     { id: 'extension-id' },
     (response) => {
       events.push(['response', response])
@@ -70,7 +70,7 @@ test('does not destroy an identity acknowledgement when response delivery is des
     }
   )
 
-  assert.equal(values.get(IDENTITY_STORAGE_KEY), 'true')
+  assert.equal(values.get(IDENTITY_STORAGE_KEY), '"metamask"')
   assert.deepEqual(events, [
     ['response', { type: DOCUMENT_ACTION_RESULT_TYPE, action: 'setIdentity', accepted: true }],
     'receiver-destroyed'
@@ -112,7 +112,7 @@ test('binds Firefox fallback actions to the content script document nonce', () =
     {
       type: DOCUMENT_ACTION_TYPE,
       action: 'setIdentity',
-      value: true,
+      value: 'metamask',
       documentNonce: 'b'.repeat(64)
     },
     { id: 'extension-id' },
@@ -122,7 +122,7 @@ test('binds Firefox fallback actions to the content script document nonce', () =
     {
       type: DOCUMENT_ACTION_TYPE,
       action: 'setIdentity',
-      value: true,
+      value: 'metamask',
       documentNonce
     },
     { id: 'extension-id' },
@@ -145,7 +145,7 @@ test('binds Firefox fallback actions to the content script document nonce', () =
       documentNonce
     }
   ])
-  assert.equal(values.get(IDENTITY_STORAGE_KEY), 'true')
+  assert.equal(values.get(IDENTITY_STORAGE_KEY), '"metamask"')
 })
 
 test('rejects nonce capture and fallback actions from all_frames subframes', () => {
@@ -173,7 +173,7 @@ test('rejects nonce capture and fallback actions from all_frames subframes', () 
       {
         type: DOCUMENT_ACTION_TYPE,
         action: 'setIdentity',
-        value: true,
+        value: 'metamask',
         documentNonce
       },
       { id: 'extension-id' },
@@ -187,9 +187,12 @@ test('rejects nonce capture and fallback actions from all_frames subframes', () 
 test('rejects foreign senders and malformed or broadened actions without side effects', () => {
   for (const [message, sender] of [
     [{ type: DOCUMENT_ACTION_TYPE, action: 'reload' }, { id: 'other-extension' }],
-    [{ type: DOCUMENT_ACTION_TYPE, action: 'setIdentity', value: 'true' }, { id: 'extension-id' }],
     [
-      { type: DOCUMENT_ACTION_TYPE, action: 'setIdentity', value: true, key: 'other' },
+      { type: DOCUMENT_ACTION_TYPE, action: 'setIdentity', value: '"metamask"' },
+      { id: 'extension-id' }
+    ],
+    [
+      { type: DOCUMENT_ACTION_TYPE, action: 'setIdentity', value: 'metamask', key: 'other' },
       { id: 'extension-id' }
     ],
     [{ type: DOCUMENT_ACTION_TYPE, action: 'other' }, { id: 'extension-id' }]

@@ -180,6 +180,10 @@ if (window.ethereum) {
     enumerable: true
   });
 }
+// The popup steps start from the Saf0o-only choice; unset would inject both.
+if (localStorage.getItem('__frameAppearAsMM__') === null) {
+  localStorage.setItem('__frameAppearAsMM__', '"saf0o"');
+}
 globalThis.__saf0o = {
   announcements: [],
   results: [],
@@ -994,7 +998,7 @@ async function qualifyChrome(root, extension, desktop, top, frame) {
     )
     settings = await openChromePopup(cdp, workerTarget.sessionId, extensionId, 'idle connected tab')
     await settings.waitFor(
-      `document.querySelectorAll('[data-chain-id]').length === 19 && [...document.querySelectorAll('[role="radio"]')].some((control) => control.textContent.trim() === 'MetaMask')`
+      `document.querySelectorAll('[data-chain-id]').length === 19 && [...document.querySelectorAll('[role="checkbox"]')].some((control) => control.textContent.trim() === 'MetaMask')`
     )
     assert.equal(
       await settings.evaluate(`document.body.textContent.includes('Refresh this tab')`),
@@ -1095,7 +1099,7 @@ async function qualifyChrome(root, extension, desktop, top, frame) {
     )
     await settings.waitFor(`document.querySelectorAll('[data-chain-id]').length === 19`)
     await settings.evaluate(
-      `[...document.querySelectorAll('[role="radio"]')].find((control) => control.textContent.trim() === 'MetaMask').click()`
+      `[...document.querySelectorAll('[role="checkbox"]')].find((control) => control.textContent.trim() === 'MetaMask').click()`
     )
     await settings.waitFor(`document.querySelector('[role="alertdialog"]')`)
     const capturedDocumentToken = await page.evaluate(`globalThis.__saf0o.loadToken`)
@@ -1109,12 +1113,12 @@ async function qualifyChrome(root, extension, desktop, top, frame) {
     )
     const replacementToken = await page.evaluate(`globalThis.__saf0o.loadToken`)
     await settings.evaluate(
-      `[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Switch to MetaMask').click()`
+      `[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Switch to Saf0o and MetaMask').click()`
     )
     await settings.waitFor(`document.body.textContent.includes('Wallet unchanged')`)
     assert.equal(
-      await page.evaluate(`JSON.parse(localStorage.getItem('__frameAppearAsMM__') || 'false')`),
-      false,
+      await page.evaluate(`JSON.parse(localStorage.getItem('__frameAppearAsMM__') || 'null')`),
+      'saf0o',
       'Chrome document replacement does not write identity to the replacement document'
     )
     assert.equal(
@@ -1131,10 +1135,10 @@ async function qualifyChrome(root, extension, desktop, top, frame) {
       'replacement rejected'
     )
     await settings.waitFor(
-      `[...document.querySelectorAll('[role="radio"]')].some((control) => control.textContent.trim() === 'MetaMask')`
+      `[...document.querySelectorAll('[role="checkbox"]')].some((control) => control.textContent.trim() === 'MetaMask')`
     )
     await settings.evaluate(
-      `[...document.querySelectorAll('[role="radio"]')].find((control) => control.textContent.trim() === 'MetaMask').click()`
+      `[...document.querySelectorAll('[role="checkbox"]')].find((control) => control.textContent.trim() === 'MetaMask').click()`
     )
     await settings.waitFor(`document.querySelector('[role="alertdialog"]')`)
     await qualifyChromePopupLayout(settings, 'identity-confirmation')
@@ -1149,11 +1153,23 @@ async function qualifyChrome(root, extension, desktop, top, frame) {
     desktop.resetOrigin(top.origin)
     const chromeSaf0oDocument = await page.evaluate(`globalThis.__saf0o.loadToken`)
     await settings.evaluate(
-      `[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Switch to MetaMask').click()`
+      `[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Switch to Saf0o and MetaMask').click()`
     )
     await page.waitFor(
-      `document.readyState === 'complete' && globalThis.__saf0o?.loadToken !== ${JSON.stringify(chromeSaf0oDocument)} && globalThis.__saf0o?.provider?.isSaf0o !== true && JSON.parse(localStorage.getItem('__frameAppearAsMM__')) === true`,
+      `document.readyState === 'complete' && globalThis.__saf0o?.loadToken !== ${JSON.stringify(chromeSaf0oDocument)} && globalThis.__saf0o?.provider?.isSaf0o !== true && JSON.parse(localStorage.getItem('__frameAppearAsMM__')) === 'both'`,
       30_000
+    )
+    assert.deepEqual(
+      await page.evaluate(`(() => {
+        const rdns = new Set()
+        const listener = (event) => rdns.add(event.detail.info.rdns)
+        window.addEventListener('eip6963:announceProvider', listener)
+        window.dispatchEvent(new Event('eip6963:requestProvider'))
+        window.removeEventListener('eip6963:announceProvider', listener)
+        return [...rdns]
+      })()`),
+      ['io.github.ngokimphu.saf0o', 'io.metamask'],
+      'Ticking both identities announces both'
     )
     const requestCountBeforeMetaMaskConnection = desktop.requests.length
     const chromeMetaMaskSelection = await page.evaluate(
@@ -1174,19 +1190,19 @@ async function qualifyChrome(root, extension, desktop, top, frame) {
     await cdp.send('Target.activateTarget', { targetId: page.targetId })
     settings = await openChromePopup(cdp, workerTarget.sessionId, extensionId, 'switched identity')
     await settings.waitFor(
-      `document.body.textContent.includes('Injecting as MetaMask') && !document.body.textContent.includes('Refresh this tab')`
+      `document.body.textContent.includes('Injecting as Saf0o and MetaMask') && !document.body.textContent.includes('Refresh this tab')`
     )
     if (!qualificationExportDirectory) {
       const chromeMetaMaskDocument = await page.evaluate(`globalThis.__saf0o.loadToken`)
       await settings.evaluate(
-        `[...document.querySelectorAll('[role="radio"]')].find((control) => control.textContent.trim() === 'Saf0o').click()`
+        `[...document.querySelectorAll('[role="checkbox"]')].find((control) => control.textContent.trim() === 'MetaMask').click()`
       )
       await settings.waitFor(`document.querySelector('[role="alertdialog"]')`)
       await settings.evaluate(
         `[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Switch to Saf0o').click()`
       )
       await page.waitFor(
-        `document.readyState === 'complete' && globalThis.__saf0o?.loadToken !== ${JSON.stringify(chromeMetaMaskDocument)} && globalThis.__saf0o?.provider?.isSaf0o === true && JSON.parse(localStorage.getItem('__frameAppearAsMM__')) === false`,
+        `document.readyState === 'complete' && globalThis.__saf0o?.loadToken !== ${JSON.stringify(chromeMetaMaskDocument)} && globalThis.__saf0o?.provider?.isSaf0o === true && JSON.parse(localStorage.getItem('__frameAppearAsMM__')) === 'saf0o'`,
         30_000
       )
       await cdp.send('Target.activateTarget', { targetId: page.targetId })
@@ -1569,7 +1585,7 @@ async function qualifyFirefox(root, extension, desktop, top, frame) {
     await marionette.request('WebDriver:SwitchToWindow', { handle: popupHandle })
     await firefoxWaitFor(
       marionette,
-      `document.querySelectorAll('[data-chain-id]').length === 19 && [...document.querySelectorAll('[role="radio"]')].some((control) => control.textContent.trim() === 'MetaMask') && !document.body.textContent.includes('Refresh this tab')`,
+      `document.querySelectorAll('[data-chain-id]').length === 19 && [...document.querySelectorAll('[role="checkbox"]')].some((control) => control.textContent.trim() === 'MetaMask') && !document.body.textContent.includes('Refresh this tab')`,
       'Firefox idle connected popup'
     )
     desktop.availableChains = {}
@@ -1605,7 +1621,7 @@ async function qualifyFirefox(root, extension, desktop, top, frame) {
     )
     await firefoxEvaluate(
       marionette,
-      `(() => { [...document.querySelectorAll('[role="radio"]')].find((control) => control.textContent.trim() === 'MetaMask').click(); return true })()`
+      `(() => { [...document.querySelectorAll('[role="checkbox"]')].find((control) => control.textContent.trim() === 'MetaMask').click(); return true })()`
     )
     await firefoxWaitFor(
       marionette,
@@ -1650,7 +1666,7 @@ async function qualifyFirefox(root, extension, desktop, top, frame) {
       marionette,
       `(() => {
         [...document.querySelectorAll('button')]
-          .find((button) => button.textContent.trim() === 'Switch to MetaMask')
+          .find((button) => button.textContent.trim() === 'Switch to Saf0o and MetaMask')
           .click();
         return true;
       })()`
@@ -1658,7 +1674,7 @@ async function qualifyFirefox(root, extension, desktop, top, frame) {
     await marionette.request('WebDriver:SwitchToWindow', { handle: topHandle })
     await firefoxWaitFor(
       marionette,
-      `document.readyState === 'complete' && (window.wrappedJSObject || window).__saf0o?.loadToken !== ${JSON.stringify(firefoxSaf0oDocument)} && (window.wrappedJSObject || window).__saf0o?.provider?.isSaf0o !== true && (window.wrappedJSObject || window).__saf0o?.provider?.isConnected?.() === true && JSON.parse(localStorage.getItem('__frameAppearAsMM__')) === true`,
+      `document.readyState === 'complete' && (window.wrappedJSObject || window).__saf0o?.loadToken !== ${JSON.stringify(firefoxSaf0oDocument)} && (window.wrappedJSObject || window).__saf0o?.provider?.isSaf0o !== true && (window.wrappedJSObject || window).__saf0o?.provider?.isConnected?.() === true && JSON.parse(localStorage.getItem('__frameAppearAsMM__')) === 'both'`,
       'Firefox identity switch reload'
     )
     const requestCountBeforeMetaMaskConnection = desktop.requests.length
@@ -1703,12 +1719,12 @@ async function qualifyFirefox(root, extension, desktop, top, frame) {
     await marionette.request('WebDriver:SwitchToWindow', { handle: recoveryPopupHandle })
     await firefoxWaitFor(
       marionette,
-      `document.body.textContent.includes('Injecting as MetaMask') && !document.body.textContent.includes('Refresh this tab')`,
+      `document.body.textContent.includes('Injecting as Saf0o and MetaMask') && !document.body.textContent.includes('Refresh this tab')`,
       'Firefox switched identity popup'
     )
     await firefoxEvaluate(
       marionette,
-      `(() => { [...document.querySelectorAll('[role="radio"]')].find((control) => control.textContent.trim() === 'Saf0o').click(); return true })()`
+      `(() => { [...document.querySelectorAll('[role="checkbox"]')].find((control) => control.textContent.trim() === 'MetaMask').click(); return true })()`
     )
     await firefoxWaitFor(
       marionette,
@@ -1740,7 +1756,7 @@ async function qualifyFirefox(root, extension, desktop, top, frame) {
     await marionette.request('WebDriver:SwitchToWindow', { handle: topHandle })
     await firefoxWaitFor(
       marionette,
-      `document.readyState === 'complete' && (window.wrappedJSObject || window).__saf0o?.loadToken !== ${JSON.stringify(firefoxMetaMaskDocument)} && (window.wrappedJSObject || window).__saf0o?.provider?.isSaf0o === true && (window.wrappedJSObject || window).__saf0o?.provider?.isConnected?.() === true && JSON.parse(localStorage.getItem('__frameAppearAsMM__')) === false`,
+      `document.readyState === 'complete' && (window.wrappedJSObject || window).__saf0o?.loadToken !== ${JSON.stringify(firefoxMetaMaskDocument)} && (window.wrappedJSObject || window).__saf0o?.provider?.isSaf0o === true && (window.wrappedJSObject || window).__saf0o?.provider?.isConnected?.() === true && JSON.parse(localStorage.getItem('__frameAppearAsMM__')) === 'saf0o'`,
       'Firefox Saf0o identity restore reload'
     )
     const restoredPopupWindow = await marionette.request('WebDriver:NewWindow', { type: 'tab' })
@@ -1895,7 +1911,7 @@ async function qualifyFirefoxPackagedCore(root, extension, desktop, top, frame) 
     await firefoxWaitForActionPopup(
       marionette,
       installed.value,
-      `[...document.querySelectorAll('[role="radio"]')].some((control) => control.textContent.trim() === 'MetaMask')`,
+      `[...document.querySelectorAll('[role="checkbox"]')].some((control) => control.textContent.trim() === 'MetaMask')`,
       'Firefox packaged action-popup identity controls'
     )
     assert.equal(
@@ -1923,7 +1939,7 @@ async function qualifyFirefoxPackagedCore(root, extension, desktop, top, frame) 
     await firefoxActionPopupEvaluate(
       marionette,
       installed.value,
-      `(() => { [...document.querySelectorAll('[role="radio"]')].find((control) => control.textContent.trim() === 'MetaMask').click(); return true })()`
+      `(() => { [...document.querySelectorAll('[role="checkbox"]')].find((control) => control.textContent.trim() === 'MetaMask').click(); return true })()`
     )
     await firefoxWaitForActionPopup(
       marionette,
@@ -1934,11 +1950,11 @@ async function qualifyFirefoxPackagedCore(root, extension, desktop, top, frame) 
     await firefoxActionPopupEvaluate(
       marionette,
       installed.value,
-      `(() => { [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Switch to MetaMask').click(); return true })()`
+      `(() => { [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Switch to Saf0o and MetaMask').click(); return true })()`
     )
     await firefoxWaitFor(
       marionette,
-      `document.readyState === 'complete' && (window.wrappedJSObject || window).__saf0o?.loadToken !== ${JSON.stringify(firefoxSaf0oDocument)} && (window.wrappedJSObject || window).__saf0o?.provider === (window.wrappedJSObject || window).ethereum && (window.wrappedJSObject || window).__saf0o?.provider?.isConnected?.() === true && JSON.parse(localStorage.getItem('__frameAppearAsMM__')) === true`,
+      `document.readyState === 'complete' && (window.wrappedJSObject || window).__saf0o?.loadToken !== ${JSON.stringify(firefoxSaf0oDocument)} && (window.wrappedJSObject || window).__saf0o?.provider === (window.wrappedJSObject || window).ethereum && (window.wrappedJSObject || window).__saf0o?.provider?.isConnected?.() === true && JSON.parse(localStorage.getItem('__frameAppearAsMM__')) === 'both'`,
       'Firefox packaged action-popup MetaMask identity reload'
     )
     const requestCountBeforeMetaMaskConnection = desktop.requests.length
@@ -1973,7 +1989,7 @@ async function qualifyFirefoxPackagedCore(root, extension, desktop, top, frame) 
     await firefoxWaitForActionPopup(
       marionette,
       installed.value,
-      `[...document.querySelectorAll('[role="radio"]')].some((control) => control.textContent.trim() === 'Saf0o')`,
+      `[...document.querySelectorAll('[role="checkbox"]')].some((control) => control.textContent.trim() === 'MetaMask')`,
       'Firefox packaged action-popup Saf0o identity control'
     )
     assert.equal(
@@ -1984,7 +2000,7 @@ async function qualifyFirefoxPackagedCore(root, extension, desktop, top, frame) 
     await firefoxActionPopupEvaluate(
       marionette,
       installed.value,
-      `(() => { [...document.querySelectorAll('[role="radio"]')].find((control) => control.textContent.trim() === 'Saf0o').click(); return true })()`
+      `(() => { [...document.querySelectorAll('[role="checkbox"]')].find((control) => control.textContent.trim() === 'MetaMask').click(); return true })()`
     )
     await firefoxWaitForActionPopup(
       marionette,
@@ -1999,7 +2015,7 @@ async function qualifyFirefoxPackagedCore(root, extension, desktop, top, frame) 
     )
     await firefoxWaitFor(
       marionette,
-      `document.readyState === 'complete' && (window.wrappedJSObject || window).__saf0o?.loadToken !== ${JSON.stringify(firefoxMetaMaskDocument)} && (window.wrappedJSObject || window).__saf0o?.provider === (window.wrappedJSObject || window).ethereum && (window.wrappedJSObject || window).__saf0o?.provider?.isConnected?.() === true && JSON.parse(localStorage.getItem('__frameAppearAsMM__')) === false`,
+      `document.readyState === 'complete' && (window.wrappedJSObject || window).__saf0o?.loadToken !== ${JSON.stringify(firefoxMetaMaskDocument)} && (window.wrappedJSObject || window).__saf0o?.provider === (window.wrappedJSObject || window).ethereum && (window.wrappedJSObject || window).__saf0o?.provider?.isConnected?.() === true && JSON.parse(localStorage.getItem('__frameAppearAsMM__')) === 'saf0o'`,
       'Firefox packaged action-popup Saf0o identity reload'
     )
     console.log(

@@ -2,6 +2,7 @@ const { PageConnection } = require('./page-connection')
 const FrameProvider = require('./provider')
 const { createProviderInfo } = require('./provider-info')
 const { installLegacyProvider } = require('./legacy-provider')
+const { IDENTITY_STORAGE_KEY, toIdentity } = require('./identity')
 
 const BOOTSTRAP_SOURCE = 'frame:bootstrap'
 
@@ -18,9 +19,9 @@ function installWeb3Shim(provider, appearAsMetaMask) {
   })
 }
 
-let appearAsMetaMask = false
+let identity = 'both'
 try {
-  appearAsMetaMask = JSON.parse(window.localStorage.getItem('__frameAppearAsMM__')) === true
+  identity = toIdentity(JSON.parse(window.localStorage.getItem(IDENTITY_STORAGE_KEY)))
 } catch {
   // Storage access can be blocked by the page's privacy policy.
 }
@@ -48,19 +49,25 @@ window.addEventListener('message', bootstrap)
 const provider = new FrameProvider(connection)
 // Some legacy wallet pickers use `isMetaMask` as a generic EIP-1193
 // compatibility gate even after the user explicitly selects another EIP-6963
-// wallet. Keep the Saf0o identity below, but satisfy that probe so the picker
+// wallet. Keep the Saf0o flags below, but satisfy that probe so the picker
 // proceeds to the account request.
 provider.isMetaMask = true
 provider._metamask = Object.freeze({ isUnlocked: async () => true })
+const appearAsMetaMask = identity !== 'saf0o'
 if (!appearAsMetaMask) {
   provider.isFrame = true
   provider.isSaf0o = true
 }
 provider.setMaxListeners(100)
 
-const info = createProviderInfo()
-const detail = Object.freeze({ info, provider })
-const announce = () => window.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail }))
+const details = (identity === 'both' ? ['saf0o', 'metamask'] : [identity]).map((name) =>
+  Object.freeze({ info: createProviderInfo(undefined, name), provider })
+)
+const announce = () => {
+  for (const detail of details) {
+    window.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail }))
+  }
+}
 
 window.addEventListener('eip6963:requestProvider', announce)
 installLegacyProvider(window, provider)

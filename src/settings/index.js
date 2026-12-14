@@ -15,6 +15,7 @@ import {
   reloadCapturedTab,
   setLocalSetting
 } from '../tab-document-actions.mjs'
+import { toIdentity } from '../identity'
 
 const APPEAR_AS_MM = '__frameAppearAsMM__'
 
@@ -26,7 +27,7 @@ const initialState = {
   chainsStatus: 'idle',
   chainsError: null,
   tabStatus: 'checking',
-  appearAsMM: false
+  appearAsMM: 'both'
 }
 
 const actions = {
@@ -198,6 +199,15 @@ const IdentityButton = styled.button`
   background: ${(props) => (props.$selected ? 'var(--saf0o-accent-primary-soft)' : 'transparent')};
   box-shadow: none;
   cursor: pointer;
+
+  &::before {
+    content: '☐ ';
+  }
+
+  &[aria-checked='true']::before {
+    content: '☑ ';
+  }
+
   font-size: 12px;
   font-weight: 580;
   transition:
@@ -1218,49 +1228,39 @@ class _Settings extends React.Component {
   }
 
   appearAsMMToggle(interactionLocked) {
-    const mmAppear = this.props.mmAppear
+    const current = this.props.mmAppear
     const identitySwitch = this.state.identitySwitch
-    const targetIdentity = identitySwitch.target ? 'MetaMask' : 'Saf0o'
+    const labels = { saf0o: 'Saf0o', metamask: 'MetaMask', both: 'Saf0o and MetaMask' }
+    const targetIdentity = labels[identitySwitch.target]
+    const checked = { saf0o: current !== 'metamask', metamask: current !== 'saf0o' }
+    // At least one stays ticked: unticking the only one does nothing.
+    const toggle = (name) => {
+      const other = name === 'saf0o' ? 'metamask' : 'saf0o'
+      if (!checked[name]) this.armIdentitySwitch('both')
+      else if (checked[other]) this.armIdentitySwitch(other)
+    }
 
     return (
       <ClusterRow>
         <IdentityRow>
           <AppearDescription>
-            <span>{mmAppear ? 'Injecting as MetaMask' : 'Injecting as Saf0o'}</span>
+            <span>Injecting as {labels[current]}</span>
           </AppearDescription>
-          <IdentityChoices
-            role="radiogroup"
-            aria-label="Wallet identity"
-            onKeyDown={this.moveRadioSelection}
-          >
-            <IdentityButton
-              type="button"
-              $selected={!mmAppear}
-              role="radio"
-              aria-checked={!mmAppear}
-              disabled={interactionLocked}
-              tabIndex={!mmAppear ? 0 : -1}
-              ref={!mmAppear ? this.identityCurrentRef : undefined}
-              onClick={() => {
-                if (mmAppear) this.armIdentitySwitch(false)
-              }}
-            >
-              Saf0o
-            </IdentityButton>
-            <IdentityButton
-              type="button"
-              $selected={mmAppear}
-              role="radio"
-              aria-checked={mmAppear}
-              disabled={interactionLocked}
-              tabIndex={mmAppear ? 0 : -1}
-              ref={mmAppear ? this.identityCurrentRef : undefined}
-              onClick={() => {
-                if (!mmAppear) this.armIdentitySwitch(true)
-              }}
-            >
-              MetaMask
-            </IdentityButton>
+          <IdentityChoices role="group" aria-label="Wallet identity">
+            {['saf0o', 'metamask'].map((name) => (
+              <IdentityButton
+                key={name}
+                type="button"
+                $selected={checked[name]}
+                role="checkbox"
+                aria-checked={checked[name]}
+                disabled={interactionLocked}
+                ref={checked[name] ? this.identityCurrentRef : undefined}
+                onClick={() => toggle(name)}
+              >
+                {labels[name]}
+              </IdentityButton>
+            ))}
           </IdentityChoices>
           {identitySwitch.status === 'confirm' ? (
             <IdentityFeedback>
@@ -1573,7 +1573,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   const isInjectedTab = isInjectedUrl(activeTab?.url)
 
   const tabDocument = isInjectedTab ? await getInitialSettings(activeTab) : { value: false }
-  const mmAppear = tabDocument.value
+  const mmAppear = toIdentity(tabDocument.value)
 
   const root = document.getElementById('root')
 

@@ -23,7 +23,7 @@ test('installs the legacy provider before the first EIP-6963 announcement', asyn
       }
       return true
     },
-    localStorage: { getItem: () => null }
+    localStorage: { getItem: () => 'false' }
   }
   global.document = {
     currentScript: {
@@ -62,7 +62,7 @@ test('keeps Saf0o the primary legacy provider across both identity modes', () =>
   }
 
   try {
-    for (const appearAsMetaMask of [false, true]) {
+    for (const appearAsMetaMask of [false, true, 'both']) {
       const incumbent = { isMetaMask: true }
       let announcedProvider
       global.window = {
@@ -87,7 +87,7 @@ test('keeps Saf0o the primary legacy provider across both identity modes', () =>
       assert.equal(global.window.ethereum, announcedProvider)
       assert.deepEqual(announcedProvider.providers, [announcedProvider, incumbent])
       assert.equal(announcedProvider.isMetaMask, true)
-      assert.equal(announcedProvider.isSaf0o === true, !appearAsMetaMask)
+      assert.equal(announcedProvider.isSaf0o === true, appearAsMetaMask === false)
     }
   } finally {
     delete require.cache[require.resolve('../src/frame')]

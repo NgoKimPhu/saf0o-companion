@@ -219,10 +219,16 @@ function randomUuid(cryptoApi = globalThis.crypto) {
     .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/u, '$1-$2-$3-$4-$5')
 }
 
-function createProviderInfo(uuidFactory = randomUuid) {
+// Dapps that list MetaMask find it only by this rdns. The icon stays ours.
+const IDENTITY_INFO = {
+  saf0o: { name: 'Saf0o', rdns: 'io.github.ngokimphu.saf0o' },
+  metamask: { name: 'MetaMask', rdns: 'io.metamask' }
+}
+
+function createProviderInfo(uuidFactory = randomUuid, identity = 'saf0o') {
   const uuid = uuidFactory()
   if (!UUID_V4.test(uuid)) throw new Error('Unable to create Saf0o provider UUID')
-  return Object.freeze({ uuid, name: 'Saf0o', icon: SAF0O_ICON, rdns: 'io.github.ngokimphu.saf0o' })
+  return Object.freeze({ uuid, icon: SAF0O_ICON, ...IDENTITY_INFO[identity] })
 }
 
 module.exports = { createProviderInfo, randomUuid }

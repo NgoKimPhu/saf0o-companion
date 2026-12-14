@@ -1,3 +1,5 @@
+import identity from './identity.js'
+
 export const isInjectedUrl = (url = '') => url.startsWith('http://') || url.startsWith('https://')
 
 const urlOrigin = (value) => {
@@ -153,16 +155,16 @@ export async function getLocalSetting(browserApi, tab, key) {
 
   try {
     return {
-      value: JSON.parse(serialized || false),
+      value: JSON.parse(serialized || 'null'),
       ...document
     }
   } catch {
-    return { value: false, ...document }
+    return { value: null, ...document }
   }
 }
 
 export async function setLocalSetting(browserApi, tab, document, key, value) {
-  if (key !== '__frameAppearAsMM__' || typeof value !== 'boolean') {
+  if (key !== identity.IDENTITY_STORAGE_KEY || !identity.IDENTITIES.includes(value)) {
     return IDENTITY_SETTING_FAILED
   }
   const written = await sendCapturedDocumentAction(browserApi, tab, document, {

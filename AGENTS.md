@@ -48,6 +48,9 @@ The build runs offline.
   Web Store may reject a manifest `key` on upload.
 - **Protocol strings:** auth domains carry the brand. Change them in lockstep with the desktop, then regenerate the shared
   fixture and copy it to the other repo.
+- **Wallet identity:** dapps such as app.realfi.co and 48.club find MetaMask only by the EIP-6963 rdns `io.metamask`;
+  `isMetaMask` is not enough. `src/identity.js` holds the per-site choice (`saf0o`, `metamask`, `both`), and unset means `both`.
+- **Qualification here:** `node scripts/qualify-browser.mjs --browser=chrome` runs. Firefox needs 142 or newer, and the WSL one is older.
 - **Character encoding:** every HTML page must declare `<meta charset="utf-8">`. Without it Firefox decodes as
   windows-1252 and shows "â€™" for "’". `test/html-charset.test.js` enforces this.
 - **Brand assets:** `scripts/verify-brand-assets.mjs` compares sorted file inventories. Renamed assets must keep the lists

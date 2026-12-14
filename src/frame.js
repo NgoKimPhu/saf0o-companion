@@ -2,6 +2,7 @@ const { PageConnection } = require('./page-connection')
 const FrameProvider = require('./provider')
 const { createProviderInfo } = require('./provider-info')
 const { installLegacyProvider } = require('./legacy-provider')
+const { installMetaMaskConnect } = require('./metamask-connect')
 const { IDENTITY_STORAGE_KEY, toIdentity } = require('./identity')
 
 const BOOTSTRAP_SOURCE = 'frame:bootstrap'
@@ -72,4 +73,5 @@ const announce = () => {
 window.addEventListener('eip6963:requestProvider', announce)
 installLegacyProvider(window, provider)
 installWeb3Shim(provider, appearAsMetaMask)
+if (appearAsMetaMask) installMetaMaskConnect(window, provider)
 announce()

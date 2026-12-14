@@ -76,6 +76,7 @@ export default [
       'src/index.js',
       'src/inject.js',
       'src/legacy-provider.js',
+      'src/metamask-connect.js',
       'src/latest-operation.js',
       'src/network-catalog-cache.js',
       'src/network-refresh.js',

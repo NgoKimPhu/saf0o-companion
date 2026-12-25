@@ -400,3 +400,20 @@ test('a request made before the transport is up fails after 3 seconds, not 5', a
   assert.equal(code, 4900)
   provider.close()
 })
+
+// wagmi ends the session on `disconnect`, unless the code is 1013 and the accounts are still there.
+// kyberswap.com also ignores the `connect` that follows, so one short drop logged the user out.
+test('a dropped transport reports a recoverable disconnect, closing the provider does not', async () => {
+  const { connection, provider } = await setupConnected()
+  const codes = []
+  provider.on('disconnect', (error) => codes.push(error.code))
+
+  const request = provider.request({ method: 'eth_accounts' })
+  connection.emit('close')
+  await assert.rejects(request, (error) => error.code === 4900)
+  assert.deepEqual(codes, [1013])
+
+  await connect(provider, connection)
+  provider.close()
+  assert.deepEqual(codes, [1013, 4900])
+})

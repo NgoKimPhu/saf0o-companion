@@ -239,7 +239,9 @@ class FrameProvider extends EventEmitter {
     }
   }
 
-  handleDisconnect() {
+  // 1013 is MetaMask's code for a drop that recovers. wagmi ends the session on any other code, and
+  // sites such as kyberswap.com then ignore our later `connect`.
+  handleDisconnect(code = 1013) {
     const wasConnected = this.connected
     const shouldEmit = wasConnected || this.pending.size > 0
     this.connectionGeneration += 1
@@ -257,8 +259,9 @@ class FrameProvider extends EventEmitter {
     }
     this.pending.clear()
     if (!shouldEmit) return
-    this.emit('disconnect', error)
-    this.emit('close', error)
+    const event = providerError({ code, message: 'Saf0o disconnected' })
+    this.emit('disconnect', event)
+    this.emit('close', event)
   }
 
   ensureSubscription(event) {
@@ -365,8 +368,8 @@ class FrameProvider extends EventEmitter {
   }
 
   close() {
+    this.handleDisconnect(4900)
     this.connection.close()
-    this.handleDisconnect()
   }
 }
 
